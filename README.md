@@ -30,33 +30,9 @@ Run on Linux (`x86_64` or `aarch64`) with root privileges (`sudo`) for `chroot` 
 
 ## Usage
 
-Run interactively in your terminal (lists available profiles and `awesome-raspberry-pi` addons, pre-filled with Option 1 Alpine `edge` defaults — press `Enter` to accept any default):
+Use [prompt.md](prompt.md) with your AI coding agent to create a custom image. The agent asks you which profile (`min`, `tui`, `desktop`), `awesome-raspberry-pi` addons, network/SSH settings, and system options you want (defaulting to Option 1 Alpine Linux `edge`), then generates the image under `out/`.
 
-```bash
-sudo ./build.sh
-```
-
-Or use [prompt.md](prompt.md) with an AI coding agent so it asks your options in chat and runs the build non-interactively:
-
-```bash
-sudo ./build.sh -y \
-  --profile desktop \
-  --addons docker,vpn \
-  --hostname raspos-desk \
-  --username pi \
-  --password raspos \
-  --wifi-ssid MyNetwork \
-  --wifi-psk MySecret \
-  --compress zstd
-```
-
-Preview resolved configuration, package list, and boot files without root or network:
-
-```bash
-./build.sh -y --dry-run --profile tui
-```
-
-Run `./build.sh --help` for all options.
+You do not need to edit [prompt.md](prompt.md) manually—just pass or reference [prompt.md](prompt.md) when starting a build request.
 
 ## Flashing
 
