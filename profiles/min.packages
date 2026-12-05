@@ -1,0 +1,11 @@
+# RaspOS MIN profile: core Alpine edge system for Raspberry Pi 3 / 4 / 5
+alpine-base
+alpine-keys
+linux-rpi
+raspberrypi-bootloader
+linux-firmware-brcm
+e2fsprogs
+tzdata
+ca-certificates
+zram-init
+zram-init-openrc

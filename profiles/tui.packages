@@ -1,0 +1,22 @@
+# RaspOS TUI profile: layered on top of MIN (100% CLI + terminal tools)
+bash
+doas
+openssh-client
+neovim
+tmux
+git
+curl
+ripgrep
+fd
+fzf
+jq
+rsync
+tree
+unzip
+htop
+btop
+lsblk
+parted
+e2fsprogs-extra
+iproute2
+bind-tools

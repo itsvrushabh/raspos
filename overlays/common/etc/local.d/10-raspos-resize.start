@@ -1,0 +1,40 @@
+#!/bin/sh
+# One-shot first-boot root partition and ext4 resize for RaspOS
+set -eu
+
+ROOT_DEV=""
+for tok in $(cat /proc/cmdline); do
+  case "$tok" in
+    root=PARTUUID=*)
+      partuuid="${tok#root=PARTUUID=}"
+      ROOT_DEV="$(blkid -t "PARTUUID=${partuuid}" -o device 2>/dev/null || true)"
+      ;;
+    root=/dev/*)
+      ROOT_DEV="${tok#root=}"
+      ;;
+  esac
+done
+
+[ -n "$ROOT_DEV" ] && [ -b "$ROOT_DEV" ] || exit 0
+
+case "$ROOT_DEV" in
+  /dev/mmcblk*p* | /dev/nvme*n*p*)
+    DISK_DEV="${ROOT_DEV%p*}"
+    PART_NUM="${ROOT_DEV##*p}"
+    ;;
+  /dev/[a-z]*[0-9])
+    DISK_DEV="${ROOT_DEV%[0-9]*}"
+    PART_NUM="${ROOT_DEV##*[!0-9]}"
+    ;;
+  *)
+    exit 0
+    ;;
+esac
+
+if command -v parted >/dev/null 2>&1 && command -v resize2fs >/dev/null 2>&1; then
+  parted -s "$DISK_DEV" resizepart "$PART_NUM" 100% || true
+  partprobe "$DISK_DEV" 2>/dev/null || true
+  resize2fs "$ROOT_DEV" || true
+fi
+
+rm -f /etc/local.d/10-raspos-resize.start

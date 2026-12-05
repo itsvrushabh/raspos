@@ -1,0 +1,2 @@
+# Log to a 128 KiB circular RAM buffer instead of wearing flash storage
+SYSLOGD_OPTS="-t -C128"

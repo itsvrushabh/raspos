@@ -1,0 +1,2 @@
+# RaspOS user overrides for /boot/config.txt
+# Add custom dtoverlay, dtparam, or overclock settings here so config.txt stays clean.
