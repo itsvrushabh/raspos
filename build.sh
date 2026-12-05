@@ -96,6 +96,7 @@ main() {
 
   set_default_config
   DISK_ID="$(generate_disk_id)"
+  ROOT_UUID="$(generate_root_uuid)"
   parse_cli_args "$@"
 
   if [[ "$NON_INTERACTIVE" != "true" ]]; then

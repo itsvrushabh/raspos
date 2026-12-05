@@ -5,9 +5,9 @@ set -eu
 ROOT_DEV=""
 for tok in $(cat /proc/cmdline); do
   case "$tok" in
-    root=PARTUUID=*)
-      partuuid="${tok#root=PARTUUID=}"
-      ROOT_DEV="$(blkid -t "PARTUUID=${partuuid}" -o device 2>/dev/null || true)"
+    root=UUID=*|root=LABEL=*|root=PARTUUID=*)
+      spec="${tok#root=}"
+      ROOT_DEV="$(findfs "$spec" 2>/dev/null || blkid -t "$spec" -o device 2>/dev/null || true)"
       ;;
     root=/dev/*)
       ROOT_DEV="${tok#root=}"

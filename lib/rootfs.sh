@@ -12,10 +12,12 @@ EOF
 }
 
 generate_fstab() {
+  local boot_uuid
+  boot_uuid="$(format_vfat_uuid "$DISK_ID")"
   cat <<EOF
-PARTUUID=${DISK_ID}-02  /      ext4  defaults,noatime          0  1
-PARTUUID=${DISK_ID}-01  /boot  vfat  defaults,noatime          0  2
-tmpfs                   /tmp   tmpfs defaults,nosuid,nodev     0  0
+UUID=${ROOT_UUID}  /      ext4  defaults,noatime          0  1
+UUID=${boot_uuid}  /boot  vfat  defaults,noatime          0  2
+tmpfs              /tmp   tmpfs defaults,nosuid,nodev     0  0
 EOF
 }
 

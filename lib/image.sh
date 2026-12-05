@@ -34,9 +34,8 @@ arm_boost=1
 EOF
   else
     cat <<'EOF'
-gpu_mem=16
-
 [pi3]
+gpu_mem=32
 
 [pi4]
 arm_boost=1
@@ -47,7 +46,7 @@ EOF
 }
 
 generate_cmdline_txt() {
-  printf 'root=PARTUUID=%s-02 rootfstype=ext4 rw rootwait modules=sd-mod,usb-storage,nvme,ext4 console=serial0,115200 console=tty1 quiet\n' "$DISK_ID"
+  printf 'root=UUID=%s rootfstype=ext4 rw rootwait modules=sd-mod,usb-storage,nvme,ext4 console=serial0,115200 console=tty1\n' "$ROOT_UUID"
 }
 
 write_boot_configs() {
@@ -120,8 +119,8 @@ EOF
   fi
   [[ -b "${LOOP_DEV}p1" && -b "${LOOP_DEV}p2" ]] || die "Partition devices did not appear on ${LOOP_DEV}"
 
-  mkfs.vfat -F 32 -n RASPOS_BOOT "${LOOP_DEV}p1" >/dev/null
-  mkfs.ext4 -F -m 1 -L RASPOS_ROOT "${LOOP_DEV}p2" >/dev/null
+  mkfs.vfat -F 32 -i "$DISK_ID" -n RASPOS_BOOT "${LOOP_DEV}p1" >/dev/null
+  mkfs.ext4 -F -m 1 -U "$ROOT_UUID" -L RASPOS_ROOT "${LOOP_DEV}p2" >/dev/null
 
   mount "${LOOP_DEV}p2" "$mnt_dir"
   ROOT_MOUNTED="true"

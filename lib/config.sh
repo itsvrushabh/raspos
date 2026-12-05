@@ -34,6 +34,7 @@ set_default_config() {
   DRY_RUN="false"
 
   DISK_ID="${DISK_ID:-a1b2c3d4}"
+  ROOT_UUID="${ROOT_UUID:-}"
 }
 
 print_usage() {
@@ -354,13 +355,26 @@ generate_disk_id() {
   fi
 }
 
+generate_root_uuid() {
+  if [[ -r /proc/sys/kernel/random/uuid ]]; then
+    cat /proc/sys/kernel/random/uuid
+  else
+    printf '11111111-2222-4333-8444-555555555555\n'
+  fi
+}
+
+format_vfat_uuid() {
+  local hex="${1^^}"
+  printf '%s-%s\n' "${hex:0:4}" "${hex:4:4}"
+}
+
 print_config_summary() {
   cat <<EOF
 --- RaspOS Build Configuration ---
 Profile         : ${PROFILE^^}
 Base            : Alpine Linux ${ALPINE_BRANCH} (aarch64, musl, OpenRC, apk)
 Mirror          : ${ALPINE_MIRROR} (testing=${ENABLE_TESTING})
-Targets         : Raspberry Pi 3 / 4 / 5 (unified PARTUUID=${DISK_ID})
+Targets         : Raspberry Pi 3 / 4 / 5 (unified UUID=${ROOT_UUID})
 Hostname / User : ${HOSTNAME} / ${USERNAME}
 Timezone/Keymap : ${TIMEZONE} / ${KEYMAP}
 SSH             : ${SSH_SERVER}

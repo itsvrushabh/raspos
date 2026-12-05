@@ -12,15 +12,15 @@
 
 ## 2. Unified Pi 3 / 4 / 5 Boot Design
 
-One `.img` boots Raspberry Pi 3, 4, and 5 using an MBR (DOS) partition layout with a deterministic or generated 32-bit disk signature (`DISK_ID`):
+One `.img` boots Raspberry Pi 3, 4, and 5 using an MBR (DOS) partition layout with generated FAT32 (`DISK_ID`) and ext4 (`ROOT_UUID`) filesystem UUIDs:
 
 1. **Partition 1 — Boot (`FAT32`, default `128 MiB`, label `RASPOS_BOOT`, bootable):**
-   - Mounted at `/boot` in `/etc/fstab` (`PARTUUID=<DISK_ID>-01`).
+   - Mounted at `/boot` in `/etc/fstab` (`UUID=<XXXX-XXXX>`).
    - Holds VideoCore firmware (`bootcode.bin`, `start*.elf`, `fixup*.dat`), unified `vmlinuz-rpi`, `initramfs-rpi`, all model DTBs (`bcm2710-rpi-3-*.dtb`, `bcm2711-rpi-4-*.dtb`, `bcm2712-rpi-5-b.dtb`), `overlays/`, `config.txt`, `cmdline.txt`, and `usercfg.txt`.
-   - `config.txt` enables `arm_64bit=1`, `kernel=vmlinuz-rpi`, `initramfs initramfs-rpi followkernel`, per-board `[pi3]`/`[pi4]`/`[pi5]` sections, and `include usercfg.txt`.
-   - `cmdline.txt` boots persistent `ext4` root via `root=PARTUUID=<DISK_ID>-02 rootfstype=ext4 rw rootwait` so SD (`/dev/mmcblk0`), USB (`/dev/sda`), and Pi 5 NVMe (`/dev/nvme0n1`) all resolve identically.
+   - `config.txt` enables `arm_64bit=1`, `kernel=vmlinuz-rpi`, `initramfs initramfs-rpi followkernel`, and `include usercfg.txt` (where per-board `[pi3]`/`[pi4]`/`[pi5]` overrides live safely across `apk` upgrades).
+   - `cmdline.txt` boots persistent `ext4` root via `root=UUID=<ROOT_UUID> rootfstype=ext4 rw rootwait` (supported natively by Alpine `initramfs-rpi` `nlplug-findfs` and BusyBox `mount`) so SD (`/dev/mmcblk0`), USB (`/dev/sda`), and Pi 5 NVMe (`/dev/nvme0n1`) all resolve identically.
 2. **Partition 2 — Root (`ext4`, label `RASPOS_ROOT`, `-m 1`):**
-   - Mounted at `/` (`PARTUUID=<DISK_ID>-02`, `noatime`).
+   - Mounted at `/` (`UUID=<ROOT_UUID>`, `noatime`).
    - Sized tightly around actual rootfs usage plus configurable headroom (`--root-extra-mb`, default `128 MiB`).
    - Optional first-boot auto-resize (`raspos-resize` OpenRC `local.d` one-shot script) expands Partition 2 to fill the SD/USB/NVMe drive on initial boot.
 
@@ -32,7 +32,7 @@ One `.img` boots Raspberry Pi 3, 4, and 5 using an MBR (DOS) partition layout wi
 - **In-memory syslog:** BusyBox `syslogd` runs with `-C128` (128 KiB circular RAM buffer) instead of writing `/var/log/messages` continuously to flash.
 - **Minimal `/var/cache/apk`:** Build cleans `var/cache/apk/*` before packing the image.
 - **SSH choice:** Defaults to `dropbear` (~1–2 MB RAM, tiny binary), with runtime option for `openssh` or `none`.
-- **GPU memory split:** `MIN` and `TUI` set `gpu_mem=16` in `config.txt` to maximize RAM available to Linux. `DESKTOP` enables `dtoverlay=vc4-kms-v3d` (which uses Linux CMA rather than legacy `gpu_mem`).
+- **GPU memory split:** `MIN` and `TUI` set `gpu_mem=32` under `[pi3]` in `usercfg.txt` to maximize RAM available to Linux. `DESKTOP` enables `dtoverlay=vc4-kms-v3d` (which uses Linux CMA rather than legacy `gpu_mem`).
 
 ## 4. Interactive Wizard, AI Prompt & CLI Flags
 

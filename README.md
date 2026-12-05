@@ -7,7 +7,7 @@ Minimal, bleeding-edge (`edge`), unified `aarch64` Linux image builder for **Ras
 1. **Minimal idle RAM:** `musl` libc, BusyBox, OpenRC, in-memory `syslogd`, `zram` compressed swap, and `dropbear` SSH (default) keep `MIN` around ~25–40 MB idle RAM.
 2. **Minimal storage footprint:** `apk` excludes `-doc` and `-dev` packages by default, `ext4` uses 1% reserved blocks (`-m 1`), and images ship tightly sized with optional first-boot auto-resize.
 3. **Bleeding-edge software:** Built directly from Alpine `edge` (`main` + `community`, with optional `testing`) so kernels, Mesa, Neovim, and Wayland/Hyprland track latest upstream releases.
-4. **One unified Pi 3 / 4 / 5 image:** Uses Alpine's unified `linux-rpi` kernel, `raspberrypi-bootloader`, `linux-firmware-brcm`, and `PARTUUID` boot targeting across SD card, USB, and Pi 5 NVMe.
+4. **One unified Pi 3 / 4 / 5 image:** Uses Alpine's unified `linux-rpi` kernel, `raspberrypi-bootloader`, `linux-firmware-brcm`, and `UUID=` root targeting across SD card, USB, and Pi 5 NVMe.
 
 ## Profiles
 
