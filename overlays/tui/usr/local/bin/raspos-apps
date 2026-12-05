@@ -1,0 +1,70 @@
+#!/bin/sh
+# On-device addon installer for RaspOS (inspired by Pi-Apps / PiKISS from awesome-raspberry-pi)
+set -eu
+
+ADDONS_DIR="${RASPOS_ADDONS_DIR:-/usr/share/raspos/addons}"
+
+usage() {
+  cat <<'EOF'
+Usage: raspos-apps <command> [addon...]
+
+Commands:
+  list                 List available awesome-raspberry-pi addon packs
+  info <addon>         Show packages included in an addon pack
+  install <addon...>   Install one or more addon packs via apk (pass 'all' for all)
+EOF
+}
+
+list_addons() {
+  for f in "${ADDONS_DIR}"/*.packages; do
+    [ -f "$f" ] || continue
+    name="$(basename "$f" .packages)"
+    desc="$(head -n 1 "$f" | sed 's/^# *//')"
+    printf '%-12s %s\n' "$name" "$desc"
+  done
+}
+
+read_packages() {
+  awk '!/^[[:space:]]*(#|$)/ { print $1 }' "$1"
+}
+
+install_one() {
+  addon_file="${ADDONS_DIR}/${1}.packages"
+  [ -f "$addon_file" ] || { printf 'Unknown addon: %s\n' "$1" >&2; exit 1; }
+  pkgs="$(read_packages "$addon_file" | tr '\n' ' ')"
+  [ -n "$pkgs" ] || return 0
+  # shellcheck disable=SC2086
+  apk add --no-cache $pkgs
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  list)
+    list_addons
+    ;;
+  info)
+    [ $# -ge 2 ] || { usage; exit 1; }
+    file="${ADDONS_DIR}/${2}.packages"
+    [ -f "$file" ] || { printf 'Unknown addon: %s\n' "$2" >&2; exit 1; }
+    cat "$file"
+    ;;
+  install)
+    [ $# -ge 2 ] || { usage; exit 1; }
+    [ "$(id -u)" -eq 0 ] || { printf 'Run as root (e.g. doas raspos-apps install ...)\n' >&2; exit 1; }
+    shift
+    apk update
+    for addon in "$@"; do
+      if [ "$addon" = "all" ]; then
+        for f in "${ADDONS_DIR}"/*.packages; do
+          [ -f "$f" ] && install_one "$(basename "$f" .packages)"
+        done
+      else
+        install_one "$addon"
+      fi
+    done
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac

@@ -1,0 +1,4 @@
+# Monitoring & Stress: Pi Temperature Exporter / stressberry / SYSMON / tempmon
+prometheus-node-exporter
+lm-sensors
+stress-ng

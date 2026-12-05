@@ -1,0 +1,5 @@
+# NAS & Storage: OpenMediaVault / nook / storage servers
+samba
+nfs-utils
+smartmontools
+btrfs-progs

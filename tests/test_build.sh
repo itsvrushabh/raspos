@@ -21,8 +21,9 @@ assert_not_contains() {
   fi
 }
 
-echo "[test] 1. Bash syntax check"
+echo "[test] 1. Shell syntax check"
 bash -n "${REPO_ROOT}/build.sh" "${REPO_ROOT}/lib/config.sh" "${REPO_ROOT}/lib/rootfs.sh" "${REPO_ROOT}/lib/image.sh"
+sh -n "${REPO_ROOT}/overlays/tui/usr/local/bin/raspos-apps" "${REPO_ROOT}/overlays/common/etc/local.d/10-raspos-resize.start"
 
 echo "[test] 2. --help check"
 "${REPO_ROOT}/build.sh" --help | grep -Fq "prompt.md"
@@ -85,7 +86,31 @@ echo "[test] 6. CLI flag values matching other flag names (--password --prompt)"
 "${REPO_ROOT}/build.sh" --dry-run --password --prompt --wifi-ssid Test --wifi-psk -h -o "${TMP_OUT}/edge" >/dev/null
 assert_contains "${TMP_OUT}/edge/dry-run-min/packages.txt" "wpa_supplicant"
 
-echo "[test] 7. Reject missing explicit --prompt file and invalid profile"
+echo "[test] 7. Addons resolution (mixed-case, all, raspos-apps list/info, and unknown addon rejection)"
+"${REPO_ROOT}/build.sh" --dry-run --addons Docker,VPN -o "${TMP_OUT}/addons" >/dev/null
+assert_contains "${TMP_OUT}/addons/dry-run-min/packages.txt" "docker"
+assert_contains "${TMP_OUT}/addons/dry-run-min/packages.txt" "wireguard-tools"
+assert_contains "${TMP_OUT}/addons/dry-run-min/packages.txt" "tailscale"
+assert_not_contains "${TMP_OUT}/addons/dry-run-min/packages.txt" "samba"
+
+RASPOS_ADDONS_DIR="${REPO_ROOT}/addons" "${REPO_ROOT}/overlays/tui/usr/local/bin/raspos-apps" list > "${TMP_OUT}/apps-list.txt"
+assert_contains "${TMP_OUT}/apps-list.txt" "docker"
+RASPOS_ADDONS_DIR="${REPO_ROOT}/addons" "${REPO_ROOT}/overlays/tui/usr/local/bin/raspos-apps" info docker > "${TMP_OUT}/apps-info.txt"
+assert_contains "${TMP_OUT}/apps-info.txt" "docker-cli-compose"
+
+"${REPO_ROOT}/build.sh" --dry-run --addons all -o "${TMP_OUT}/addons-all" >/dev/null
+assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "docker"
+assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "samba"
+assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "mosquitto"
+assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "kodi"
+assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "prometheus-node-exporter"
+
+if "${REPO_ROOT}/build.sh" --dry-run --addons unknown_addon -o "$TMP_OUT" 2>/dev/null; then
+  echo "FAIL: expected unknown addon to fail" >&2
+  exit 1
+fi
+
+echo "[test] 8. Reject missing explicit --prompt file and invalid profile"
 if "${REPO_ROOT}/build.sh" --dry-run --prompt "${TMP_OUT}/does-not-exist.md" -o "$TMP_OUT" 2>/dev/null; then
   echo "FAIL: expected missing --prompt file to fail" >&2
   exit 1

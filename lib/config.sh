@@ -26,6 +26,7 @@ set_default_config() {
 
   OUTPUT_DIR="${REPO_ROOT}/out"
   CACHE_DIR="${REPO_ROOT}/.cache"
+  ADDONS=""
   EXTRA_PACKAGES=""
 
   PROMPT_FILE="${REPO_ROOT}/prompt.md"
@@ -61,6 +62,7 @@ Options:
       --boot-size <MB>              FAT32 /boot size in MiB (default: 128)
       --root-extra-mb <MB>          Extra ext4 headroom in MiB (default: 128)
       --compress <none|zstd|xz>     Compress output image (default: none)
+      --addons <csv|all>            Awesome-RPi software addons (default: none)
       --extra-packages <pkgs>       Extra Alpine packages (space/comma-separated)
   -o, --output-dir <dir>            Output directory (default: ./out)
       --dry-run                     Validate config and print build plan without building
@@ -117,6 +119,7 @@ apply_prompt_setting() {
     boot_size_mb)   BOOT_SIZE_MB="$val" ;;
     root_extra_mb)  ROOT_EXTRA_MB="$val" ;;
     compress)       COMPRESS="$val" ;;
+    addons)         ADDONS="$val" ;;
     extra_packages) EXTRA_PACKAGES="$val" ;;
     output_dir)
       if [[ "$val" == /* ]]; then
@@ -197,6 +200,8 @@ validate_config() {
   validate_positive_int "boot-size" "$BOOT_SIZE_MB"
   validate_positive_int "root-extra-mb" "$ROOT_EXTRA_MB"
 
+  resolve_addons >/dev/null
+
   [[ "$HOSTNAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*$ ]] || die "Invalid hostname: '$HOSTNAME'"
   [[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "Invalid username: '$USERNAME'"
   [[ -n "$PASSWORD" ]] || die "Password cannot be empty"
@@ -215,7 +220,7 @@ preparse_cli_args() {
         EXPLICIT_PROMPT="true"
         shift 2
         ;;
-      -p|--profile|--branch|--mirror|--testing|--hostname|--username|--password|--timezone|--keymap|--ssh|--wifi-ssid|--wifi-psk|--zram|--auto-resize|--boot-size|--root-extra-mb|--compress|--extra-packages|-o|--output-dir)
+      -p|--profile|--branch|--mirror|--testing|--hostname|--username|--password|--timezone|--keymap|--ssh|--wifi-ssid|--wifi-psk|--zram|--auto-resize|--boot-size|--root-extra-mb|--compress|--addons|--extra-packages|-o|--output-dir)
         require_arg "$@"
         shift 2
         ;;
@@ -254,6 +259,7 @@ parse_cli_args() {
       --boot-size)        require_arg "$@"; BOOT_SIZE_MB="$2"; shift 2 ;;
       --root-extra-mb)    require_arg "$@"; ROOT_EXTRA_MB="$2"; shift 2 ;;
       --compress)         require_arg "$@"; COMPRESS="$2"; shift 2 ;;
+      --addons)           require_arg "$@"; ADDONS="$2"; shift 2 ;;
       --extra-packages)   require_arg "$@"; EXTRA_PACKAGES="$2"; shift 2 ;;
       -o|--output-dir)    require_arg "$@"; OUTPUT_DIR="$2"; shift 2 ;;
       --dry-run)          DRY_RUN="true"; shift ;;
@@ -263,10 +269,31 @@ parse_cli_args() {
   done
 }
 
+resolve_addons() {
+  local raw="${ADDONS,,}" item f
+  local -a list=()
+
+  [[ -z "$raw" || "$raw" == "none" ]] && return 0
+
+  for item in ${raw//,/ }; do
+    [[ -n "$item" ]] || continue
+    if [[ "$item" == "all" ]]; then
+      for f in "${REPO_ROOT}/addons"/*.packages; do
+        [[ -f "$f" ]] && list+=("$(basename "$f" .packages)")
+      done
+    else
+      [[ -f "${REPO_ROOT}/addons/${item}.packages" ]] || die "Unknown addon '$item' (see addons/*.packages)"
+      list+=("$item")
+    fi
+  done
+
+  awk '!seen[$0]++' <(printf '%s\n' "${list[@]}")
+}
+
 resolve_profile_packages() {
   local -a files=("${REPO_ROOT}/profiles/min.packages")
   local -a pkgs=()
-  local file line extra
+  local file line extra addon
 
   if [[ "$PROFILE" == "tui" || "$PROFILE" == "desktop" ]]; then
     files+=("${REPO_ROOT}/profiles/tui.packages")
@@ -274,6 +301,10 @@ resolve_profile_packages() {
   if [[ "$PROFILE" == "desktop" ]]; then
     files+=("${REPO_ROOT}/profiles/desktop.packages")
   fi
+
+  while IFS= read -r addon; do
+    [[ -n "$addon" ]] && files+=("${REPO_ROOT}/addons/${addon}.packages")
+  done < <(resolve_addons)
 
   for file in "${files[@]}"; do
     while IFS= read -r line || [[ -n "$line" ]]; do
@@ -330,6 +361,7 @@ Wi-Fi           : ${WIFI_SSID:-disabled}
 ZRAM / Resize   : zram=${ENABLE_ZRAM}, auto-resize=${AUTO_RESIZE}
 Sizes           : boot=${BOOT_SIZE_MB}MiB, root-extra=${ROOT_EXTRA_MB}MiB
 Compression     : ${COMPRESS}
+Addons          : ${ADDONS:-none}
 Extra packages  : ${EXTRA_PACKAGES:-none}
 Output dir      : ${OUTPUT_DIR}
 ----------------------------------

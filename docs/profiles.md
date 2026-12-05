@@ -20,6 +20,7 @@ Goal: complete terminal-first system with modern CLI/TUI tooling and zero GUI ov
   - Editor & terminal multiplexer: `neovim`, `tmux`
   - Dev & file utilities: `git`, `curl`, `ripgrep`, `fd`, `fzf`, `jq`, `rsync`, `tree`, `unzip`, `htop`, `btop`
   - Disk & network tools: `lsblk`, `parted`, `e2fsprogs-extra`, `iproute2`, `bind-tools`
+  - On-device addon installer: `/usr/local/bin/raspos-apps` (installs any [addons](addons.md) pack on demand)
 
 ## 3. `DESKTOP` — Omarchy-Inspired Wayland Tiling UI
 

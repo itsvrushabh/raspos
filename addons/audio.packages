@@ -1,0 +1,5 @@
+# Hi-Fi Audio: moOde / Volumio / RuneAudio MPD + AirPlay
+mpd
+mpc
+alsa-utils
+shairport-sync

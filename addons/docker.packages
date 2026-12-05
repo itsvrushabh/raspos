@@ -1,0 +1,3 @@
+# Containers: balenaOS / HypriotOS / containerized Home Assistant, Pi-hole, AdGuard, Nextcloud, OctoPrint
+docker
+docker-cli-compose

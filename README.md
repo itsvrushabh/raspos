@@ -17,7 +17,7 @@ Minimal, bleeding-edge (`edge`), unified `aarch64` Linux image builder for **Ras
 | `TUI` | 100% CLI + essential terminal/dev tools | `dropbear` | None (TTY / SSH) |
 | `DESKTOP` | Omarchy-inspired tiling Wayland desktop | `dropbear` | `hyprland` + `foot` + `waybar` + `fuzzel` |
 
-See [docs/profiles.md](docs/profiles.md) for full package lists and keybindings, and [docs/architecture.md](docs/architecture.md) for boot, partition, and memory design.
+See [docs/profiles.md](docs/profiles.md) for full package lists and keybindings, [docs/addons.md](docs/addons.md) for optional `awesome-raspberry-pi` software packs (`docker`, `vpn`, `nas`, `iot`, `monitoring`, `audio`, `media`, `router`, `podman`), and [docs/architecture.md](docs/architecture.md) for boot, partition, and memory design.
 
 ## Host Prerequisites
 

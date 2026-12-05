@@ -115,6 +115,12 @@ configure_rootfs() {
 EOF
 
   copy_overlay_dir "${REPO_ROOT}/overlays/common" "$rootfs"
+  if [[ "$PROFILE" == "tui" || "$PROFILE" == "desktop" ]]; then
+    copy_overlay_dir "${REPO_ROOT}/overlays/tui" "$rootfs"
+    chmod +x "${rootfs}/usr/local/bin/raspos-apps"
+    mkdir -p "${rootfs}/usr/share/raspos/addons"
+    cp -a "${REPO_ROOT}/addons/." "${rootfs}/usr/share/raspos/addons/"
+  fi
   if [[ "$PROFILE" == "desktop" ]]; then
     copy_overlay_dir "${REPO_ROOT}/overlays/desktop" "$rootfs"
   fi
@@ -174,9 +180,10 @@ configure_in_chroot() {
   cp /etc/resolv.conf "${rootfs}/etc/resolv.conf"
   setup_chroot_mounts "$rootfs"
 
-  local kver user_shell="/bin/sh"
+  local kver user_shell="/bin/sh" enabled_addons
   kver="$(ls -1 "${rootfs}/lib/modules" | head -n 1)"
   [[ "$PROFILE" != "min" ]] && user_shell="/bin/bash"
+  enabled_addons="$(resolve_addons | tr '\n' ' ')"
 
   chroot "$rootfs" /bin/sh -e <<EOF
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -239,6 +246,31 @@ if [ "${PROFILE}" = "desktop" ]; then
   cp -a /etc/skel/.config/. "/home/${USERNAME}/.config/"
   chown -R "${USERNAME}:${USERNAME}" "/home/${USERNAME}"
 fi
+
+# Enable services and groups for enabled awesome-raspberry-pi addons
+for addon in ${enabled_addons}; do
+  case "\$addon" in
+    docker)
+      rc-update add docker default 2>/dev/null || true
+      addgroup "${USERNAME}" docker 2>/dev/null || true
+      ;;
+    vpn)
+      rc-update add tailscale default 2>/dev/null || true
+      ;;
+    iot)
+      rc-update add mosquitto default 2>/dev/null || true
+      addgroup "${USERNAME}" i2c 2>/dev/null || true
+      addgroup "${USERNAME}" gpio 2>/dev/null || true
+      ;;
+    monitoring)
+      rc-update add node-exporter default 2>/dev/null || true
+      ;;
+    audio)
+      rc-update add mpd default 2>/dev/null || true
+      rc-update add shairport-sync default 2>/dev/null || true
+      ;;
+  esac
+done
 
 # Rebuild initramfs with SD, USB, and Pi 5 NVMe modules
 if [ -n "${kver}" ] && command -v mkinitfs >/dev/null 2>&1; then

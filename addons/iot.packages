@@ -1,0 +1,6 @@
+# IoT & GPIO: Mosquitto MQTT / I2C / GPIO / Python hardware scripts
+mosquitto
+i2c-tools
+libgpiod
+python3
+py3-pip

@@ -41,6 +41,7 @@ Defaults follow **Option 1: Alpine Linux `edge` (`musl` + OpenRC + `apk`)**. Any
 - root_extra_mb: 128
 - compress: none
 - output_dir: out
+- addons: ""
 - extra_packages: ""
 
 ## Field Reference
@@ -63,4 +64,5 @@ Defaults follow **Option 1: Alpine Linux `edge` (`musl` + OpenRC + `apk`)**. Any
 - `root_extra_mb`: extra `ext4` headroom in MiB above rootfs size
 - `compress`: `none` | `zstd` | `xz`
 - `output_dir`: directory for generated `.img` and `.sha256` files
+- `addons`: optional comma- or space-separated [awesome-raspberry-pi](https://github.com/thibmaek/awesome-raspberry-pi) software packs (`docker`, `podman`, `vpn`, `router`, `nas`, `iot`, `monitoring`, `audio`, `media`, or `all`; leave `""` to keep `min` minimal)
 - `extra_packages`: optional space- or comma-separated Alpine packages added on top of the selected profile
