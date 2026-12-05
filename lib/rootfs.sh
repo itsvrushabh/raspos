@@ -151,6 +151,23 @@ EOF
     printf 'permit persist :wheel\n' > "${rootfs}/etc/doas.d/wheel.conf"
   fi
 
+  if [[ "$TMUX_AUTOSTART" == "true" ]]; then
+    mkdir -p "${rootfs}/etc/profile.d"
+    cat > "${rootfs}/etc/profile.d/90-raspos-tmux.sh" <<'EOF'
+# Auto-attach or create 'main' tmux session on interactive SSH/TTY login
+case "$-" in
+  *i*) ;;
+  *) return 0 ;;
+esac
+
+if [ -t 0 ] && [ -t 1 ] && [ -z "${TMUX:-}" ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ "${TERM:-}" != "dumb" ]; then
+  if command -v tmux >/dev/null 2>&1; then
+    tmux new-session -A -s main || true
+  fi
+fi
+EOF
+  fi
+
   if [[ "$PROFILE" == "desktop" ]]; then
     mkdir -p "${rootfs}/etc/greetd"
     cat > "${rootfs}/etc/greetd/config.toml" <<EOF
@@ -167,15 +184,19 @@ EOF
   fi
 }
 
-configure_in_chroot() {
+ensure_qemu_in_rootfs() {
   local rootfs="$1"
   local host_arch
   host_arch="$(uname -m)"
-
   if [[ "$host_arch" != "aarch64" ]]; then
     mkdir -p "${rootfs}/usr/bin"
     cp "$QEMU_STATIC" "${rootfs}/usr/bin/qemu-aarch64-static"
   fi
+}
+
+configure_in_chroot() {
+  local rootfs="$1"
+  ensure_qemu_in_rootfs "$rootfs"
 
   cp /etc/resolv.conf "${rootfs}/etc/resolv.conf"
   setup_chroot_mounts "$rootfs"
@@ -303,6 +324,8 @@ build_rootfs() {
     --repositories-file "${rootfs}/etc/apk/repositories" \
     --update-cache \
     add alpine-keys
+
+  ensure_qemu_in_rootfs "$rootfs"
 
   log "Installing ${#pkgs[@]} verified packages into rootfs..."
   "$apk_bin" \

@@ -36,3 +36,4 @@ Ask if they want any packs preinstalled (multi-select, comma-separated, `all`, o
 - **Alpine Repo (`--branch`, `--testing`)**: defaults `edge`, `testing=false`
 - **Storage & Memory (`--zram`, `--auto-resize`, `--boot-size`, `--root-extra-mb`, `--compress`)**: defaults `zram=true`, `auto-resize=true`, `128` MiB boot, `128` MiB root extra, compression `none` (`zstd` | `xz` | `none`)
 - **Extra Packages (`--extra-packages`)**: optional space- or comma-separated Alpine packages
+- **Tmux Autostart (`--tmux-autostart`)**: `true` | `false` *(default `false`)* — auto-attach/create `tmux` session on SSH and TTY login (installs `tmux` automatically)

@@ -4,11 +4,19 @@
 generate_config_txt() {
   cat <<'EOF'
 # RaspOS unified Raspberry Pi 3 / 4 / 5 boot configuration
-[all]
-arm_64bit=1
-enable_uart=1
+# Custom settings live in usercfg.txt so apk upgrades to raspberrypi-bootloader preserve them.
 kernel=vmlinuz-rpi
 initramfs initramfs-rpi followkernel
+arm_64bit=1
+include usercfg.txt
+EOF
+}
+
+generate_usercfg_txt() {
+  cat <<'EOF'
+# RaspOS unified Raspberry Pi 3 / 4 / 5 overrides
+[all]
+enable_uart=1
 EOF
 
   if [[ "$PROFILE" == "desktop" ]]; then
@@ -36,12 +44,6 @@ arm_boost=1
 [pi5]
 EOF
   fi
-
-  cat <<'EOF'
-
-[all]
-include usercfg.txt
-EOF
 }
 
 generate_cmdline_txt() {
@@ -51,10 +53,15 @@ generate_cmdline_txt() {
 write_boot_configs() {
   local boot_dir="$1"
   generate_config_txt > "${boot_dir}/config.txt"
+  generate_usercfg_txt > "${boot_dir}/usercfg.txt"
   generate_cmdline_txt > "${boot_dir}/cmdline.txt"
-  if [[ ! -f "${boot_dir}/usercfg.txt" ]]; then
-    cp "${REPO_ROOT}/overlays/common/boot/usercfg.txt" "${boot_dir}/usercfg.txt"
-  fi
+}
+
+copy_boot_files() {
+  local src="$1" dst="$2"
+  # Drop directory symlinks (such as Alpine's cyclic /boot/boot -> .) and broken symlinks before FAT32 copy
+  find "$src" -type l \( -xtype d -o -xtype l \) -delete 2>/dev/null || true
+  cp -rL --no-preserve=ownership,mode "${src}/." "${dst}/"
 }
 
 compress_image() {
@@ -127,7 +134,7 @@ EOF
   BOOT_MOUNTED="true"
 
   log "Populating FAT32 boot partition for Pi 3 / 4 / 5..."
-  cp -rL "${rootfs}/boot/." "${mnt_dir}/boot/"
+  copy_boot_files "${rootfs}/boot" "${mnt_dir}/boot"
   write_boot_configs "${mnt_dir}/boot"
 
   sync

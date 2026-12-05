@@ -83,8 +83,7 @@ run_dry_run() {
   mkdir -p "$preview_dir"
   generate_apk_repositories > "${preview_dir}/repositories"
   generate_fstab > "${preview_dir}/fstab"
-  generate_config_txt > "${preview_dir}/config.txt"
-  generate_cmdline_txt > "${preview_dir}/cmdline.txt"
+  write_boot_configs "$preview_dir"
   printf '%s\n' "${pkgs[@]}" > "${preview_dir}/packages.txt"
 
   print_config_summary

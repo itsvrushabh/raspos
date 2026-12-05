@@ -40,7 +40,7 @@ One `.img` boots Raspberry Pi 3, 4, and 5 using an MBR (DOS) partition layout wi
 
 - Profile (`min` / `tui` / `desktop`, default `min`)
 - `awesome-raspberry-pi` addons (`docker`, `podman`, `vpn`, `router`, `nas`, `iot`, `monitoring`, `audio`, `media`, `all`, or `none`)
-- Extra Alpine packages (`--extra-packages`)
+- Extra Alpine packages (`--extra-packages`) and optional SSH/TTY `tmux` autostart (`--tmux-autostart`)
 - Alpine branch & mirror (`edge`, `https://dl-cdn.alpinelinux.org/alpine`, `testing` repo toggle)
 - Hostname, admin username, password, timezone, keymap
 - SSH server (`dropbear` / `openssh` / `none`, default `dropbear`)

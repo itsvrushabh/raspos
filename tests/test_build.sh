@@ -34,7 +34,8 @@ assert_contains "${TMP_OUT}/dry-run-min/repositories" "alpine/edge/main"
 assert_contains "${TMP_OUT}/dry-run-min/repositories" "alpine/edge/community"
 assert_not_contains "${TMP_OUT}/dry-run-min/repositories" "alpine/edge/testing"
 assert_contains "${TMP_OUT}/dry-run-min/config.txt" "arm_64bit=1"
-assert_contains "${TMP_OUT}/dry-run-min/config.txt" "gpu_mem=16"
+assert_contains "${TMP_OUT}/dry-run-min/config.txt" "include usercfg.txt"
+assert_contains "${TMP_OUT}/dry-run-min/usercfg.txt" "gpu_mem=16"
 assert_contains "${TMP_OUT}/dry-run-min/cmdline.txt" "nvme"
 assert_contains "${TMP_OUT}/dry-run-min/packages.txt" "linux-rpi"
 assert_contains "${TMP_OUT}/dry-run-min/packages.txt" "dropbear"
@@ -51,25 +52,27 @@ echo "[test] 4. Dry-run TUI + Wi-Fi + testing + openssh"
 assert_contains "${TMP_OUT}/dry-run-tui/repositories" "alpine/edge/testing"
 assert_contains "${TMP_OUT}/dry-run-tui/packages.txt" "neovim"
 assert_contains "${TMP_OUT}/dry-run-tui/packages.txt" "openssh-server"
+assert_contains "${TMP_OUT}/dry-run-tui/packages.txt" "openssh-server-common-openrc"
+assert_not_contains "${TMP_OUT}/dry-run-tui/packages.txt" "openssh-server-openrc"
 assert_contains "${TMP_OUT}/dry-run-tui/packages.txt" "wpa_supplicant"
 assert_not_contains "${TMP_OUT}/dry-run-tui/packages.txt" "hyprland"
 
 echo "[test] 5. Dry-run DESKTOP + extra packages"
 "${REPO_ROOT}/build.sh" -y --dry-run --profile desktop --extra-packages "vim,htop" -o "$TMP_OUT" >/dev/null
-assert_contains "${TMP_OUT}/dry-run-desktop/config.txt" "dtoverlay=vc4-kms-v3d"
+assert_contains "${TMP_OUT}/dry-run-desktop/usercfg.txt" "dtoverlay=vc4-kms-v3d"
 assert_contains "${TMP_OUT}/dry-run-desktop/packages.txt" "hyprland"
 assert_contains "${TMP_OUT}/dry-run-desktop/packages.txt" "vim"
 assert_contains "${TMP_OUT}/dry-run-desktop/packages.txt" "htop"
 
 echo "[test] 6. Interactive wizard: shows options and accepts Option 1 defaults via Enter"
-printf '\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n' | "${REPO_ROOT}/build.sh" --dry-run -o "${TMP_OUT}/interactive-default" > "${TMP_OUT}/wizard.out" 2>&1
+printf '\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n' | "${REPO_ROOT}/build.sh" --dry-run -o "${TMP_OUT}/interactive-default" > "${TMP_OUT}/wizard.out" 2>&1
 assert_contains "${TMP_OUT}/wizard.out" "Available Profiles:"
 assert_contains "${TMP_OUT}/wizard.out" "Available awesome-raspberry-pi addons"
 assert_contains "${TMP_OUT}/interactive-default/dry-run-min/repositories" "alpine/edge/main"
 assert_contains "${TMP_OUT}/interactive-default/dry-run-min/packages.txt" "zram-init"
 
 echo "[test] 7. Interactive wizard: custom profile + addons selection"
-printf 'tui\ndocker,iot\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n' | "${REPO_ROOT}/build.sh" --dry-run -o "${TMP_OUT}/interactive-custom" >/dev/null 2>&1
+printf 'tui\ndocker,iot\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n' | "${REPO_ROOT}/build.sh" --dry-run -o "${TMP_OUT}/interactive-custom" >/dev/null 2>&1
 assert_contains "${TMP_OUT}/interactive-custom/dry-run-tui/packages.txt" "neovim"
 assert_contains "${TMP_OUT}/interactive-custom/dry-run-tui/packages.txt" "docker"
 assert_contains "${TMP_OUT}/interactive-custom/dry-run-tui/packages.txt" "mosquitto"
@@ -99,7 +102,36 @@ if "${REPO_ROOT}/build.sh" -y --dry-run --profile badprofile -o "$TMP_OUT" 2>/de
   exit 1
 fi
 
-echo "[test] 9. CLI flag values matching other flag names (--password -h)"
+echo "[test] 9. Tmux autostart on MIN + nas-delta config"
+"${REPO_ROOT}/build.sh" -y --dry-run \
+  --profile min \
+  --addons docker \
+  --tmux-autostart true \
+  --ssh openssh \
+  --hostname nas-delta \
+  --username piuser \
+  --timezone Asia/Kolkata \
+  --compress zstd \
+  -o "${TMP_OUT}/nas-delta" >/dev/null
+assert_contains "${TMP_OUT}/nas-delta/dry-run-min/packages.txt" "tmux"
+assert_contains "${TMP_OUT}/nas-delta/dry-run-min/packages.txt" "docker"
+assert_contains "${TMP_OUT}/nas-delta/dry-run-min/packages.txt" "openssh-server"
+assert_contains "${TMP_OUT}/nas-delta/dry-run-min/packages.txt" "openssh-server-common-openrc"
+
+echo "[test] 10. copy_boot_files handles cyclic /boot/boot -> . symlink"
+mkdir -p "${TMP_OUT}/boot-src/overlays" "${TMP_OUT}/boot-dst"
+echo "kernel" > "${TMP_OUT}/boot-src/vmlinuz-rpi"
+echo "dtbo" > "${TMP_OUT}/boot-src/overlays/vc4.dtbo"
+ln -s . "${TMP_OUT}/boot-src/boot"
+(
+  # shellcheck source=lib/image.sh
+  source "${REPO_ROOT}/lib/image.sh"
+  copy_boot_files "${TMP_OUT}/boot-src" "${TMP_OUT}/boot-dst"
+)
+assert_contains "${TMP_OUT}/boot-dst/vmlinuz-rpi" "kernel"
+assert_contains "${TMP_OUT}/boot-dst/overlays/vc4.dtbo" "dtbo"
+
+echo "[test] 11. CLI flag values matching other flag names (--password -h)"
 "${REPO_ROOT}/build.sh" -y --dry-run --password -h --wifi-ssid Test --wifi-psk -p -o "${TMP_OUT}/edge" >/dev/null
 assert_contains "${TMP_OUT}/edge/dry-run-min/packages.txt" "wpa_supplicant"
 

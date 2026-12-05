@@ -28,7 +28,7 @@ Goal: lightweight, keyboard-driven tiling Wayland desktop modeled after Omarchy'
 
 - **Inherits:** everything in `MIN` and `TUI`.
 - **Adds:**
-  - Graphics & compositor: `hyprland`, `xwayland`, `mesa-dri-gallium`, `mesa-egl`, `mesa-vulkan-broadcom`, `xdg-desktop-portal-hyprland`, `xdg-user-dirs`
+  - Graphics & compositor: `hyprland`, `xwayland`, `mesa-dri-gallium`, `mesa-egl`, `mesa-vulkan-broadcom`, `xdg-desktop-portal-wlr`, `xdg-user-dirs`
   - Device, session & seat: `eudev`, `dbus`, `elogind`, `elogind-openrc`, `polkit-elogind`, `polkit-openrc`, `greetd`, `greetd-tuigreet`
   - Omarchy-style desktop apps: `foot` (terminal), `waybar` (status bar), `fuzzel` (app launcher), `mako` (notifications), `swaybg` (wallpaper), `swaylock` (lockscreen), `grim`, `slurp`, `wl-clipboard`, `brightnessctl`
   - Audio & fonts: `pipewire`, `pipewire-openrc`, `pipewire-pulse`, `wireplumber`, `wireplumber-openrc`, `font-jetbrains-mono-nerd`

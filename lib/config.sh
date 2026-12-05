@@ -28,6 +28,7 @@ set_default_config() {
   CACHE_DIR="${REPO_ROOT}/.cache"
   ADDONS=""
   EXTRA_PACKAGES=""
+  TMUX_AUTOSTART="false"
 
   NON_INTERACTIVE="false"
   DRY_RUN="false"
@@ -47,6 +48,7 @@ Options:
   -p, --profile <min|tui|desktop>   Image profile (default: min)
       --addons <csv|all|none>       Awesome-RPi software addons (default: none)
       --extra-packages <pkgs>       Extra Alpine packages (space/comma-separated)
+      --tmux-autostart <true|false> Auto-open/attach tmux on SSH/TTY login (default: false)
       --branch <branch>             Alpine branch (default: edge)
       --mirror <url>                Alpine mirror URL (default: https://dl-cdn.alpinelinux.org/alpine)
       --testing <true|false>        Enable Alpine edge/testing repo (default: false)
@@ -110,6 +112,7 @@ validate_config() {
   ENABLE_TESTING="$(parse_bool "$ENABLE_TESTING")"
   ENABLE_ZRAM="$(parse_bool "$ENABLE_ZRAM")"
   AUTO_RESIZE="$(parse_bool "$AUTO_RESIZE")"
+  TMUX_AUTOSTART="$(parse_bool "$TMUX_AUTOSTART")"
 
   validate_positive_int "boot-size" "$BOOT_SIZE_MB"
   validate_positive_int "root-extra-mb" "$ROOT_EXTRA_MB"
@@ -127,6 +130,7 @@ parse_cli_args() {
       -p|--profile)       require_arg "$@"; PROFILE="$2"; shift 2 ;;
       --addons)           require_arg "$@"; ADDONS="$2"; shift 2 ;;
       --extra-packages)   require_arg "$@"; EXTRA_PACKAGES="$2"; shift 2 ;;
+      --tmux-autostart)   require_arg "$@"; TMUX_AUTOSTART="$2"; shift 2 ;;
       --branch)           require_arg "$@"; ALPINE_BRANCH="$2"; shift 2 ;;
       --mirror)           require_arg "$@"; ALPINE_MIRROR="$2"; shift 2 ;;
       --testing)          require_arg "$@"; ENABLE_TESTING="$2"; shift 2 ;;
@@ -243,6 +247,7 @@ EOF
 
   EXTRA_PACKAGES="$(prompt_text "Extra Alpine packages (space/comma-separated, or none)" "${EXTRA_PACKAGES:-none}")"
   [[ "${EXTRA_PACKAGES,,}" == "none" ]] && EXTRA_PACKAGES=""
+  TMUX_AUTOSTART="$(prompt_yes_no "Auto-open/attach tmux on SSH and TTY login" "$TMUX_AUTOSTART")"
 
   ALPINE_BRANCH="$(prompt_text "Alpine branch" "$ALPINE_BRANCH")"
   ALPINE_MIRROR="$(prompt_text "Alpine mirror URL" "$ALPINE_MIRROR")"
@@ -315,7 +320,7 @@ resolve_profile_packages() {
 
   case "$SSH_SERVER" in
     dropbear) pkgs+=("dropbear" "dropbear-openrc") ;;
-    openssh)  pkgs+=("openssh-server" "openssh-server-openrc") ;;
+    openssh)  pkgs+=("openssh-server" "openssh-server-common-openrc") ;;
     none)     ;;
   esac
 
@@ -325,6 +330,10 @@ resolve_profile_packages() {
 
   if [[ "$AUTO_RESIZE" == "true" && "$PROFILE" == "min" ]]; then
     pkgs+=("parted" "e2fsprogs-extra")
+  fi
+
+  if [[ "$TMUX_AUTOSTART" == "true" ]]; then
+    pkgs+=("tmux")
   fi
 
   if [[ -n "$EXTRA_PACKAGES" ]]; then
@@ -361,6 +370,7 @@ Sizes           : boot=${BOOT_SIZE_MB}MiB, root-extra=${ROOT_EXTRA_MB}MiB
 Compression     : ${COMPRESS}
 Addons          : ${ADDONS:-none}
 Extra packages  : ${EXTRA_PACKAGES:-none}
+Tmux autostart  : ${TMUX_AUTOSTART}
 Output dir      : ${OUTPUT_DIR}
 ----------------------------------
 EOF
