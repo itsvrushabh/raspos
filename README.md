@@ -30,17 +30,18 @@ Run on Linux (`x86_64` or `aarch64`) with root privileges (`sudo`) for `chroot` 
 
 ## Usage
 
-Edit [prompt.md](prompt.md) (pre-filled with Option 1 Alpine `edge` defaults), then run:
+Run interactively in your terminal (lists available profiles and `awesome-raspberry-pi` addons, pre-filled with Option 1 Alpine `edge` defaults — press `Enter` to accept any default):
 
 ```bash
 sudo ./build.sh
 ```
 
-Override any setting from [prompt.md](prompt.md) with CLI flags, or point to another requirements file with `--prompt`:
+Or use [prompt.md](prompt.md) with an AI coding agent so it asks your options in chat and runs the build non-interactively:
 
 ```bash
-sudo ./build.sh \
+sudo ./build.sh -y \
   --profile desktop \
+  --addons docker,vpn \
   --hostname raspos-desk \
   --username pi \
   --password raspos \
@@ -52,7 +53,7 @@ sudo ./build.sh \
 Preview resolved configuration, package list, and boot files without root or network:
 
 ```bash
-./build.sh --dry-run --profile tui
+./build.sh -y --dry-run --profile tui
 ```
 
 Run `./build.sh --help` for all options.

@@ -97,9 +97,11 @@ main() {
 
   set_default_config
   DISK_ID="$(generate_disk_id)"
-  preparse_cli_args "$@"
-  load_prompt_file
   parse_cli_args "$@"
+
+  if [[ "$NON_INTERACTIVE" != "true" ]]; then
+    prompt_runtime_requirements
+  fi
 
   validate_config
 

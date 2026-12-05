@@ -2,7 +2,7 @@
 
 Optional software packs mapped from [thibmaek/awesome-raspberry-pi](https://github.com/thibmaek/awesome-raspberry-pi) onto native **Alpine Linux `edge` (`apk`)** packages.
 
-By default (`addons: ""` in [prompt.md](../prompt.md)), none are installed so `MIN` stays minimal in idle RAM and storage.
+By default, no addons are installed so `MIN` stays minimal in idle RAM and storage.
 
 ## Available Addon Packs
 
@@ -20,17 +20,11 @@ By default (`addons: ""` in [prompt.md](../prompt.md)), none are installed so `M
 
 ## Build-Time Installation
 
-Set `addons` in [prompt.md](../prompt.md):
-
-```markdown
-- addons: docker,vpn,monitoring
-```
-
-Or pass `--addons` on the CLI:
+Pick addons interactively when prompted by `sudo ./build.sh`, or pass `--addons` on the CLI (`--non-interactive` / `-y`):
 
 ```bash
-sudo ./build.sh --profile min --addons docker,vpn
-sudo ./build.sh --profile tui --addons all
+sudo ./build.sh -y --profile min --addons docker,vpn
+sudo ./build.sh -y --profile tui --addons all
 ```
 
 ## On-Device Installation (`raspos-apps`)

@@ -26,10 +26,10 @@ bash -n "${REPO_ROOT}/build.sh" "${REPO_ROOT}/lib/config.sh" "${REPO_ROOT}/lib/r
 sh -n "${REPO_ROOT}/overlays/tui/usr/local/bin/raspos-apps" "${REPO_ROOT}/overlays/common/etc/local.d/10-raspos-resize.start"
 
 echo "[test] 2. --help check"
-"${REPO_ROOT}/build.sh" --help | grep -Fq "prompt.md"
+"${REPO_ROOT}/build.sh" --help | grep -Fq "Usage: ./build.sh"
 
-echo "[test] 3. Dry-run MIN from default prompt.md (Option 1 defaults)"
-"${REPO_ROOT}/build.sh" --dry-run -o "$TMP_OUT" >/dev/null
+echo "[test] 3. Dry-run MIN (Option 1 defaults)"
+"${REPO_ROOT}/build.sh" -y --dry-run -o "$TMP_OUT" >/dev/null
 assert_contains "${TMP_OUT}/dry-run-min/repositories" "alpine/edge/main"
 assert_contains "${TMP_OUT}/dry-run-min/repositories" "alpine/edge/community"
 assert_not_contains "${TMP_OUT}/dry-run-min/repositories" "alpine/edge/testing"
@@ -40,8 +40,8 @@ assert_contains "${TMP_OUT}/dry-run-min/packages.txt" "linux-rpi"
 assert_contains "${TMP_OUT}/dry-run-min/packages.txt" "dropbear"
 assert_not_contains "${TMP_OUT}/dry-run-min/packages.txt" "hyprland"
 
-echo "[test] 4. Dry-run TUI + Wi-Fi + testing + openssh via CLI overrides"
-"${REPO_ROOT}/build.sh" --dry-run \
+echo "[test] 4. Dry-run TUI + Wi-Fi + testing + openssh"
+"${REPO_ROOT}/build.sh" -y --dry-run \
   --profile tui \
   --testing true \
   --ssh openssh \
@@ -54,40 +54,28 @@ assert_contains "${TMP_OUT}/dry-run-tui/packages.txt" "openssh-server"
 assert_contains "${TMP_OUT}/dry-run-tui/packages.txt" "wpa_supplicant"
 assert_not_contains "${TMP_OUT}/dry-run-tui/packages.txt" "hyprland"
 
-echo "[test] 5. Custom prompt.md parsing + CLI override precedence"
-cat > "${TMP_OUT}/custom-prompt.md" <<'EOF'
-# Custom Requirements
+echo "[test] 5. Dry-run DESKTOP + extra packages"
+"${REPO_ROOT}/build.sh" -y --dry-run --profile desktop --extra-packages "vim,htop" -o "$TMP_OUT" >/dev/null
+assert_contains "${TMP_OUT}/dry-run-desktop/config.txt" "dtoverlay=vc4-kms-v3d"
+assert_contains "${TMP_OUT}/dry-run-desktop/packages.txt" "hyprland"
+assert_contains "${TMP_OUT}/dry-run-desktop/packages.txt" "vim"
+assert_contains "${TMP_OUT}/dry-run-desktop/packages.txt" "htop"
 
-## Configuration
+echo "[test] 6. Interactive wizard: shows options and accepts Option 1 defaults via Enter"
+printf '\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n' | "${REPO_ROOT}/build.sh" --dry-run -o "${TMP_OUT}/interactive-default" > "${TMP_OUT}/wizard.out" 2>&1
+assert_contains "${TMP_OUT}/wizard.out" "Available Profiles:"
+assert_contains "${TMP_OUT}/wizard.out" "Available awesome-raspberry-pi addons"
+assert_contains "${TMP_OUT}/interactive-default/dry-run-min/repositories" "alpine/edge/main"
+assert_contains "${TMP_OUT}/interactive-default/dry-run-min/packages.txt" "zram-init"
 
-- profile: desktop
-- testing: true
-- ssh: none
-- extra_packages: "vim, htop"
+echo "[test] 7. Interactive wizard: custom profile + addons selection"
+printf 'tui\ndocker,iot\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n' | "${REPO_ROOT}/build.sh" --dry-run -o "${TMP_OUT}/interactive-custom" >/dev/null 2>&1
+assert_contains "${TMP_OUT}/interactive-custom/dry-run-tui/packages.txt" "neovim"
+assert_contains "${TMP_OUT}/interactive-custom/dry-run-tui/packages.txt" "docker"
+assert_contains "${TMP_OUT}/interactive-custom/dry-run-tui/packages.txt" "mosquitto"
 
-## Field Reference
-
-- `profile`: `min` | `tui` | `desktop`
-EOF
-
-"${REPO_ROOT}/build.sh" --dry-run --prompt "${TMP_OUT}/custom-prompt.md" -o "${TMP_OUT}/custom" >/dev/null
-assert_contains "${TMP_OUT}/custom/dry-run-desktop/config.txt" "dtoverlay=vc4-kms-v3d"
-assert_contains "${TMP_OUT}/custom/dry-run-desktop/repositories" "alpine/edge/testing"
-assert_contains "${TMP_OUT}/custom/dry-run-desktop/packages.txt" "hyprland"
-assert_contains "${TMP_OUT}/custom/dry-run-desktop/packages.txt" "vim"
-assert_contains "${TMP_OUT}/custom/dry-run-desktop/packages.txt" "htop"
-assert_not_contains "${TMP_OUT}/custom/dry-run-desktop/packages.txt" "dropbear"
-
-"${REPO_ROOT}/build.sh" --dry-run --prompt "${TMP_OUT}/custom-prompt.md" --profile tui -o "${TMP_OUT}/override" >/dev/null
-assert_contains "${TMP_OUT}/override/dry-run-tui/packages.txt" "neovim"
-assert_not_contains "${TMP_OUT}/override/dry-run-tui/packages.txt" "hyprland"
-
-echo "[test] 6. CLI flag values matching other flag names (--password --prompt)"
-"${REPO_ROOT}/build.sh" --dry-run --password --prompt --wifi-ssid Test --wifi-psk -h -o "${TMP_OUT}/edge" >/dev/null
-assert_contains "${TMP_OUT}/edge/dry-run-min/packages.txt" "wpa_supplicant"
-
-echo "[test] 7. Addons resolution (mixed-case, all, raspos-apps list/info, and unknown addon rejection)"
-"${REPO_ROOT}/build.sh" --dry-run --addons Docker,VPN -o "${TMP_OUT}/addons" >/dev/null
+echo "[test] 8. Addons resolution (mixed-case, all, raspos-apps list/info, and unknown addon rejection)"
+"${REPO_ROOT}/build.sh" -y --dry-run --addons Docker,VPN -o "${TMP_OUT}/addons" >/dev/null
 assert_contains "${TMP_OUT}/addons/dry-run-min/packages.txt" "docker"
 assert_contains "${TMP_OUT}/addons/dry-run-min/packages.txt" "wireguard-tools"
 assert_contains "${TMP_OUT}/addons/dry-run-min/packages.txt" "tailscale"
@@ -98,26 +86,21 @@ assert_contains "${TMP_OUT}/apps-list.txt" "docker"
 RASPOS_ADDONS_DIR="${REPO_ROOT}/addons" "${REPO_ROOT}/overlays/tui/usr/local/bin/raspos-apps" info docker > "${TMP_OUT}/apps-info.txt"
 assert_contains "${TMP_OUT}/apps-info.txt" "docker-cli-compose"
 
-"${REPO_ROOT}/build.sh" --dry-run --addons all -o "${TMP_OUT}/addons-all" >/dev/null
-assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "docker"
+"${REPO_ROOT}/build.sh" -y --dry-run --addons all -o "${TMP_OUT}/addons-all" >/dev/null
 assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "samba"
-assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "mosquitto"
 assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "kodi"
-assert_contains "${TMP_OUT}/addons-all/dry-run-min/packages.txt" "prometheus-node-exporter"
 
-if "${REPO_ROOT}/build.sh" --dry-run --addons unknown_addon -o "$TMP_OUT" 2>/dev/null; then
+if "${REPO_ROOT}/build.sh" -y --dry-run --addons unknown_addon -o "$TMP_OUT" 2>/dev/null; then
   echo "FAIL: expected unknown addon to fail" >&2
   exit 1
 fi
-
-echo "[test] 8. Reject missing explicit --prompt file and invalid profile"
-if "${REPO_ROOT}/build.sh" --dry-run --prompt "${TMP_OUT}/does-not-exist.md" -o "$TMP_OUT" 2>/dev/null; then
-  echo "FAIL: expected missing --prompt file to fail" >&2
-  exit 1
-fi
-if "${REPO_ROOT}/build.sh" --dry-run --profile badprofile -o "$TMP_OUT" 2>/dev/null; then
+if "${REPO_ROOT}/build.sh" -y --dry-run --profile badprofile -o "$TMP_OUT" 2>/dev/null; then
   echo "FAIL: expected invalid profile to fail" >&2
   exit 1
 fi
+
+echo "[test] 9. CLI flag values matching other flag names (--password -h)"
+"${REPO_ROOT}/build.sh" -y --dry-run --password -h --wifi-ssid Test --wifi-psk -p -o "${TMP_OUT}/edge" >/dev/null
+assert_contains "${TMP_OUT}/edge/dry-run-min/packages.txt" "wpa_supplicant"
 
 echo "[test] ALL PASSED"

@@ -34,23 +34,25 @@ One `.img` boots Raspberry Pi 3, 4, and 5 using an MBR (DOS) partition layout wi
 - **SSH choice:** Defaults to `dropbear` (~1–2 MB RAM, tiny binary), with runtime option for `openssh` or `none`.
 - **GPU memory split:** `MIN` and `TUI` set `gpu_mem=16` in `config.txt` to maximize RAM available to Linux. `DESKTOP` enables `dtoverlay=vc4-kms-v3d` (which uses Linux CMA rather than legacy `gpu_mem`).
 
-## 4. Requirements File & CLI Overrides
+## 4. Interactive Wizard, AI Prompt & CLI Flags
 
-`build.sh` reads requirements from [prompt.md](../prompt.md) (or `--prompt <file>`), pre-filled with Option 1 defaults:
+`build.sh` lists available profiles and `addons/*.packages` at runtime and prompts for requirements with Option 1 (`Alpine Linux edge`) defaults:
 
 - Profile (`min` / `tui` / `desktop`, default `min`)
+- `awesome-raspberry-pi` addons (`docker`, `podman`, `vpn`, `router`, `nas`, `iot`, `monitoring`, `audio`, `media`, `all`, or `none`)
+- Extra Alpine packages (`--extra-packages`)
 - Alpine branch & mirror (`edge`, `https://dl-cdn.alpinelinux.org/alpine`, `testing` repo toggle)
 - Hostname, admin username, password, timezone, keymap
 - SSH server (`dropbear` / `openssh` / `none`, default `dropbear`)
 - Optional Wi-Fi (`SSID` + `PSK`)
-- ZRAM toggle, boot partition size, extra root padding, first-boot auto-resize, output compression (`none` / `zstd` / `xz`), and `extra_packages`
+- ZRAM toggle, boot partition size, extra root padding, first-boot auto-resize, output compression (`none` / `zstd` / `xz`)
 
-Every setting in `prompt.md` has a matching CLI flag that overrides the file for scripted CI or one-off builds.
+For scripted or AI-driven builds, pass `--non-interactive` (`-y`) with CLI flags. [prompt.md](../prompt.md) instructs AI agents to ask the user these options interactively before running `./build.sh -y ...`.
 
 ## 5. Build Pipeline
 
 1. **Preflight:** Validate configuration and check host tools (`sfdisk`, `mkfs.vfat`, `mkfs.ext4`, `losetup`, `qemu-aarch64-static` + `binfmt_misc` on non-`aarch64` hosts).
 2. **Bootstrap `apk.static`:** Fetch `APKINDEX.tar.gz` for the host architecture from the selected Alpine mirror/branch, download and extract `apk-tools-static` into the cache directory.
-3. **Populate `aarch64` rootfs:** Run `apk.static --arch aarch64 --initdb` with `--allow-untrusted` to bootstrap `alpine-keys` + `alpine-base`, then install the layered profile package list (`min` -> `tui` -> `desktop`).
+3. **Populate `aarch64` rootfs:** Bootstrap `alpine-keys` with `apk.static --arch aarch64 --initdb --allow-untrusted`, then install the layered profile and addon packages verified against `/etc/apk/keys`.
 4. **Configure rootfs:** Apply `/etc/apk/repositories`, `mkinitfs.conf`, `/etc/fstab` (`PARTUUID`), hostname, timezone, user/group accounts, `doas` rule, networking, OpenRC services, and overlays (`common` + `desktop` dotfiles when `desktop` is selected). Rebuild `initramfs-rpi` inside chroot.
 5. **Assemble disk image:** Create sparse `.img`, partition with `sfdisk` (`DISK_ID`), attach loop device, format FAT32 + ext4, copy `/boot/*` to Partition 1 (keeping rootfs `/boot` as empty mountpoint), write `config.txt` and `cmdline.txt`, copy rootfs to Partition 2, optionally compress, and write `.sha256`.
